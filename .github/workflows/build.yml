@@ -1,0 +1,82 @@
+name: TerrorChat
+on: [push, workflow_dispatch]
+jobs:
+  jar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Criar os arquivos do plugin
+        run: |
+          mkdir -p src/main/java/terror src/main/resources
+          cat > pom.xml <<'EOF'
+          <project xmlns="http://maven.apache.org/POM/4.0.0">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>terror</groupId>
+            <artifactId>TerrorChat</artifactId>
+            <version>1.0</version>
+            <properties>
+              <maven.compiler.release>21</maven.compiler.release>
+              <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+            </properties>
+            <repositories>
+              <repository>
+                <id>paper</id>
+                <url>https://repo.papermc.io/repository/maven-public/</url>
+              </repository>
+            </repositories>
+            <dependencies>
+              <dependency>
+                <groupId>io.papermc.paper</groupId>
+                <artifactId>paper-api</artifactId>
+                <version>1.21.4-R0.1-SNAPSHOT</version>
+                <scope>provided</scope>
+              </dependency>
+            </dependencies>
+            <build><finalName>TerrorChat</finalName></build>
+          </project>
+          EOF
+          cat > src/main/resources/plugin.yml <<'EOF'
+          name: TerrorChat
+          version: "1.0"
+          main: terror.TerrorChat
+          api-version: "1.21"
+          EOF
+          cat > src/main/java/terror/TerrorChat.java <<'EOF'
+          package terror;
+
+          import java.util.concurrent.ThreadLocalRandom;
+          import org.bukkit.event.EventHandler;
+          import org.bukkit.event.EventPriority;
+          import org.bukkit.event.Listener;
+          import org.bukkit.event.player.AsyncPlayerChatEvent;
+          import org.bukkit.plugin.java.JavaPlugin;
+
+          public class TerrorChat extends JavaPlugin implements Listener {
+              private static final String LIXO = "#@$&?!*+=<>/\\|^~0123456789xzqkw";
+
+              @Override
+              public void onEnable() {
+                  getServer().getPluginManager().registerEvents(this, this);
+              }
+
+              @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+              public void aoFalar(AsyncPlayerChatEvent e) {
+                  if (!e.getPlayer().getScoreboardTags().contains("trocado")) return;
+                  StringBuilder s = new StringBuilder();
+                  for (char c : e.getMessage().toCharArray()) {
+                      s.append(c == ' ' ? ' ' : LIXO.charAt(ThreadLocalRandom.current().nextInt(LIXO.length())));
+                  }
+                  e.setMessage(s.toString());
+                  e.setFormat("\u00a74???\u00a77: %2$s");
+              }
+          }
+          EOF
+      - name: Compilar
+        run: mvn -B package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TerrorChat
+          path: target/TerrorChat.jar
